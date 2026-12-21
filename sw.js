@@ -1,5 +1,5 @@
 /* The Palm Academy scanner: lets the page open with no internet. */
-const V = 'tpa-v3';
+const V = 'tpa-v4';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js',
@@ -30,7 +30,8 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
 
   const u = new URL(r.url);
-  if (u.hostname === 'script.google.com' || u.hostname.endsWith('googleusercontent.com')) return;
+  // Never cache the attendance server (Cloudflare Worker)
+  if (u.hostname.endsWith('workers.dev')) return;
 
   // The page itself: newest version when online, saved copy when offline.
   if (r.mode === 'navigate') {
