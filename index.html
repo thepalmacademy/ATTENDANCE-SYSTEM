@@ -445,7 +445,9 @@ async function post(body,timeoutMs){
   if(!d.ok)throw new Error(d.error||'Request failed');
   return d.result;
 }
-const wire=i=>({token:i.token,empNo:i.empNo,action:i.action,device:i.device,sid:i.sid,ts:i.ts});
+const wire=i=>({token:i.token,empNo:i.empNo,action:i.action,device:i.device,sid:i.sid,ts:i.ts,mob:i.mob,geo:i.geo});
+const isMobile=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+function getGeo(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('This phone cannot give its location. Check-in needs location.'));status('Checking location','Please wait...','info');navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),e=>no(new Error(e&&e.code===1?'Location is blocked. Allow location for this page, then try again. Check-in needs your location.':'Could not get your location. Switch on GPS, move outdoors and try again.')),{enableHighAccuracy:true,timeout:15000,maximumAge:20000});});}
 
 function showResult(r){
   const t=String(r.timestamp||'').split(' ')[1]||'';
@@ -478,9 +480,9 @@ async function offlinePath(item,trySync){
 async function submit(token,device,empNo){
   if(APP_URL.indexOf('http')!==0){busy=false;status('Setup needed','Put the Apps Script /exec link in APP_URL.','err');return;}
   status('Recording attendance','Please wait...','info');
-  const item={sid:uid(),token:token,empNo:empNo,action:mode,device:device,ts:nowMs()};
+  const item={sid:uid(),token:token,empNo:empNo,action:mode,device:device,ts:nowMs()};item.mob=isMobile();
   try{
-    item.key=await idKey(token,empNo);
+    item.key=await idKey(token,empNo);if(item.mob&&item.action==='CHECK_IN')item.geo=await getGeo();
     const pending=qLen()>0;
     if(!navigator.onLine||pending){
       /* Keep scans in order: older offline scans go first. */
